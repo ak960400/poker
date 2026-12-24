@@ -195,17 +195,19 @@ function voice(g, key) {
 }
 
 /* ---------- 화면 크기 / 전체화면 ---------- */
-let W = 1600, H = 900, SC = 1, PORT = false;
+let W = 1600, H = 900, SC = 1, PORT = false, TB = 60, LC = null;
+const CW = 200, CH = 280; // 카드 원본 크기(항상 줄여서 그려 또렷하게)
 const stage = $('#stage');
 function layout() {
   const vw = window.innerWidth, vh = window.innerHeight;
-  PORT = vh / vw > 1.25;
-  if (PORT) { W = 900; H = Math.round(Math.min(2000, Math.max(1300, 900 * vh / vw))); }
-  else { W = 1600; H = Math.round(Math.min(1100, Math.max(720, 1600 * vh / vw))); }
+  const ar = vw / vh; // 띠 없이 화면을 꽉 채운다
+  PORT = ar < 1.02;
+  W = ar > 1.5 ? 1420 : PORT ? 900 : 1200; H = Math.round(W / ar);
   SC = Math.min(vw / W, vh / H);
   stage.style.width = W + 'px'; stage.style.height = H + 'px';
   stage.style.transform = `translate(${(vw - W * SC) / 2}px,${(vh - H * SC) / 2}px) scale(${SC})`;
-  document.body.classList.toggle('port', PORT);
+  document.body.classList.toggle('port', PORT); document.body.classList.toggle('side', W / H > 1.5); document.body.classList.toggle('tall', H / W > 1.6);
+  TB = Math.round(Math.max(54, Math.min(PORT ? 88 : 78, 42 / SC))); stage.style.setProperty('--tb', TB + 'px'); LC = null;
   const tbg = PORT ? 'assets/table_port.webp' : 'assets/table_land.webp';
   $('#table').style.backgroundImage = `url(${tbg})`;
   $('#lobby').style.backgroundImage = 'url(assets/lobby_bg.webp)';
@@ -268,24 +270,73 @@ function waitFor(setup, ms, onTimeout) { // setup(resolve) 등록, 시간 지나
 function abortAll() { G.abort = true; for (const o of [...pend]) { clearTimeout(o.t); o.rej(ABORT); } pend.clear(); }
 
 /* ---------- 좌석 배치 ---------- */
-const LAY = {
-  hilo: {
-    land: { seats: [{ ax: .23, ay: .83, cx: .52, cy: .8 }, { ax: .065, ay: .55, cx: .225, cy: .55 }, { ax: .2, ay: .17, cx: .36, cy: .19 }, { ax: .8, ay: .17, cx: .64, cy: .19 }, { ax: .935, ay: .55, cx: .775, cy: .55 }], pot: { x: .5, y: .43 } },
-    port: { seats: [{ ax: .13, ay: .785, cx: .6, cy: .775 }, { ax: .11, ay: .6, cx: .43, cy: .6 }, { ax: .11, ay: .26, cx: .43, cy: .26 }, { ax: .89, ay: .14, cx: .57, cy: .14 }, { ax: .89, ay: .48, cx: .57, cy: .48 }], pot: { x: .5, y: .37 } },
-  },
-  holdem: {
-    land: { seats: [{ ax: .25, ay: .83, cx: .43, cy: .8 }, { ax: .065, ay: .5 }, { ax: .22, ay: .17 }, { ax: .5, ay: .14 }, { ax: .78, ay: .17 }, { ax: .935, ay: .5 }], pot: { x: .5, y: .62 }, board: { x: .5, y: .43 } },
-    port: { seats: [{ ax: .13, ay: .8, cx: .5, cy: .79 }, { ax: .12, ay: .63 }, { ax: .12, ay: .37 }, { ax: .5, ay: .12 }, { ax: .88, ay: .37 }, { ax: .88, ay: .63 }], pot: { x: .5, y: .6 }, board: { x: .5, y: .48 } },
-  },
-};
-const lay = () => LAY[G.mode][PORT ? 'port' : 'land'];
+/* 화면 비율에 맞춰 자리·카드 크기를 계산. 빈 곳이 남지 않게 카드가 자리를 다 쓴다 */
+function calcLay(mode) {
+  const hilo = mode === 'hilo', side = W / H > 1.5, tall = H / W > 1.6, m = 12, y0 = TB + 18;
+  const rows = side ? 2 : tall ? 2 : 1, bH = side ? 108 : tall ? 120 : 104, bW = 172;
+  const pTop = H - 14 - rows * bH - (rows - 1) * 10, pLeft = side ? W - 16 - 3 * bW - 20 : 0;
+  const seats = [];
+  const seat = (i, ax, ay, ss, cx, cy, w, sp) => { seats[i] = { ax: ax / W, ay: ay / H, ss, cx: cx / W, cy: cy / H, w, sp }; };
+  // 내 자리
+  const mss = side ? 1 : tall ? 1.25 : 1.05, A = 180 * mss, x0 = m + A + 8, x1 = side ? pLeft - 14 : W - m;
+  let mw = side ? H * (hilo ? .37 : .335) / 1.4 : tall ? (hilo ? 215 : 235) : H * (hilo ? .26 : .24) / 1.4;
+  mw = Math.min(mw, hilo ? (x1 - x0) * .36 : 240);
+  const mh = mw * 1.4, mBot = side ? H - 12 : pTop - 14, mTop = mBot - mh, mcy = mBot - mh / 2;
+  if (hilo) seat(0, m + A / 2, mBot - 116 * mss, mss, (x0 + x1) / 2, mcy, mw, (x1 - x0 - mw) / 6);
+  else seat(0, m + A / 2, mBot - 116 * mss, mss, x0 + mw * 1.02, mcy, mw, mw * 1.04);
+  seats[0].span = x1 - x0;
+  // 상대 한 칸: 얼굴은 바깥쪽, 카드는 안쪽
+  const cell = (i, x, y, w, h, right, frac = .36) => {
+    const ss = Math.min(1.25, h / 208, w * frac / 180), a = 180 * ss, av = w - a - 8;
+    const cw = Math.min((h - 10) / 1.4, 215, hilo ? av * (side ? .44 : tall ? .44 : PORT ? .36 : .4) : av / 1.74), sp = hilo ? Math.min(cw * .9, (av - cw) / 6) : cw * .72;
+    const used = hilo ? av : cw + sp, off = a + 6 + used / 2, cy = y + h / 2;
+    seat(i, right ? x + w - a / 2 : x + a / 2, cy - 22 * ss, ss, right ? x + w - off : x + off, cy, cw, sp); if (hilo) seats[i].span = av;
+  };
+  let pot, board = null, label;
+  if (hilo) {
+    label = { x: (x0 + x1) / 2, y: mTop - 48 };
+    let y1 = mTop - 52;
+    if (tall) {
+      y1 -= 170; const ch = (y1 - y0) / 4;
+      [4, 3, 2, 1].forEach((s, r) => cell(s, m, y0 + r * ch, W - 2 * m, ch, false, .26));
+      pot = { x: W / 2, y: y1 + 84 };
+    } else {
+      const gap = side ? 270 : 24; if (!side) y1 -= 146;
+      const cw = (W - 2 * m - gap) / 2, ch = (y1 - y0) / 2, xr = W - m - cw;
+      cell(2, m, y0, cw, ch, false, .32); cell(1, m, y0 + ch, cw, ch, false, .32); cell(3, xr, y0, cw, ch, true, .32); cell(4, xr, y0 + ch, cw, ch, true, .32);
+      pot = side ? { x: W / 2, y: (y0 + y1) / 2 } : { x: W / 2, y: y1 + 66 };
+    }
+  } else if (side) {
+    const bw = H * .285 / 1.4, bs = bw * 1.05, cw = (W - bs * 5) / 2 - m - 8, y1 = mTop - 6, ch = (y1 - y0) / 2, th = H * .2;
+    cell(2, m, y0, cw, ch, false, .42); cell(1, m, y0 + ch, cw, ch, false, .42); cell(4, W - m - cw, y0, cw, ch, true, .42); cell(5, W - m - cw, y0 + ch, cw, ch, true, .42);
+    const tw = 330; cell(3, W / 2 - tw / 2, y0 - 4, tw, th, false, .5);
+    board = { x: .5, y: (Math.min(y0 + th + bw * .7 + 6, mBot - bw * .7)) / H, w: bw, sp: bs };
+    const px = (x0 + mw * 2.1 + pLeft) / 2;
+    label = { x: px, y: mTop + 14 }; pot = { x: px, y: H - 92 };
+  } else {
+    const bw = Math.min((W - 2 * m) / 5 / 1.045, H * .2 / 1.4, 190), bs = bw * 1.045;
+    const lx = x0 + mw * 2.12; label = { x: (lx + x1) / 2, y: mcy - 24, max: x1 - lx };
+    if (tall) {
+      label = { x: x0 + mw * 1.02, y: mTop - 50 };
+      const by = mTop - 232 - bw * .7, y1 = by - bw * .7 - 16, ch = (y1 - y0) / 3, cw = (W - 3 * m) / 2, xr = W - m - cw;
+      cell(3, W / 2 - cw / 2, y0, cw, ch, false, .4); cell(2, m, y0 + ch, cw, ch, false, .4); cell(4, xr, y0 + ch, cw, ch, true, .4); cell(1, m, y0 + 2 * ch, cw, ch, false, .4); cell(5, xr, y0 + 2 * ch, cw, ch, true, .4);
+      board = { x: .5, y: by / H, w: bw, sp: bs }; pot = { x: W / 2, y: mTop - 140 };
+    } else {
+      const by = mTop - 14 - bw * .7, y1 = by - bw * .7 - 12, ch = (y1 - y0) / 2, cw = (W - 4 * m) / 3, xr = W - m - cw;
+      cell(2, m, y0, cw, ch, false, .46); cell(3, W / 2 - cw / 2, y0, cw, ch, false, .46); cell(4, xr, y0, cw, ch, true, .46); cell(1, m, y0 + ch, cw, ch, false, .46); cell(5, xr, y0 + ch, cw, ch, true, .46);
+      board = { x: .5, y: by / H, w: bw, sp: bs }; pot = { x: W / 2, y: y0 + ch * 1.5 };
+    }
+  }
+  return { seats, pot: { x: pot.x / W, y: pot.y / H }, board, label, mTop, bH, cols: side || tall ? 3 : 6, mid: (y0 + mTop) / 2 };
+}
+const lay = () => { const k = G.mode + W + 'x' + H; if (!LC || LC.k !== k) { LC = calcLay(G.mode); LC.k = k; } return LC; };
 const potPos = () => { const p = lay().pot; return { x: p.x * W, y: p.y * H }; };
 
 /* ---------- 좌석 DOM ---------- */
 function seatHTML() {
   return `<div class="ring"><svg viewBox="0 0 128 128" width="128" height="128"><circle cx="64" cy="64" r="60"/></svg></div>
     <div class="av"></div><div class="badge"></div><div class="bubble"></div>
-    <div class="plate"><div class="nm"></div><div class="ch"></div></div><div class="betamt"></div>`;
+    <div class="plate"><div class="nm"></div><div class="ch"></div><div class="betamt"></div></div>`;
 }
 function makePlayer(seat, persona, chips, isMe) {
   const el = document.createElement('div'); el.className = 'seat enter'; el.innerHTML = seatHTML();
@@ -300,7 +351,7 @@ function makePlayer(seat, persona, chips, isMe) {
   setTimeout(() => el.classList.remove('enter'), 700);
   return p;
 }
-function positionSeat(p) { const s = lay().seats[p.seat]; p.el.style.left = s.ax * W + 'px'; p.el.style.top = s.ay * H + 'px'; p.el.classList.toggle('top', s.ay < .3); }
+function positionSeat(p) { const s = lay().seats[p.seat]; p.el.style.left = s.ax * W + 'px'; p.el.style.top = s.ay * H + 'px'; p.el.style.scale = s.ss; }
 function updateSeat(p) {
   p.el.querySelector('.ch').textContent = fmt(p.chips) + '원';
   p.el.classList.toggle('fold', p.folded);
@@ -327,7 +378,7 @@ function makeCard(c, owner) {
   const el = document.createElement('div'); el.className = 'card';
   el.innerHTML = `<div class="in"><div class="f back"></div><div class="f front">${faceSVG(c)}</div><div class="hm">히든</div></div>`;
   const pp = potPos();
-  el.style.transform = `translate(${pp.x - 54}px,${pp.y - 75}px) scale(.45)`;
+  el.style.transform = `translate(${pp.x - CW / 2}px,${pp.y - CH / 2}px) scale(.3)`;
   el.style.opacity = '0';
   $('#cards').appendChild(el);
   const k = { c, el, open: false, up: false, owner, lift: false };
@@ -337,29 +388,13 @@ function makeCard(c, owner) {
 }
 function setUp(k, up) { k.up = up; k.el.classList.toggle('up', up); }
 function placeCard(k, x, y, s, r, z) {
-  k.el.style.transform = `translate(${x - 54}px,${y - 75.5}px) rotate(${r || 0}deg) scale(${s})`;
+  k.el.style.transform = `translate(${x - CW / 2}px,${y - CH / 2}px) rotate(${r || 0}deg) scale(${s})`;
   k.el.style.zIndex = z;
 }
 function cardSpots(p) {
-  const s = lay().seats[p.seat], n = p.cards.length, out = [];
-  if (G.mode === 'hilo') {
-    const me = p.isMe, sp = me ? (PORT ? 66 : 64) : (PORT ? 46 : 40), sc = me ? 1 : (PORT ? .84 : .72);
-    const cx = s.cx * W, cy = s.cy * H, lift = s.cy < .3 ? -14 : 18;
-    for (let i = 0; i < n; i++) out.push({ x: cx + (i - (n - 1) / 2) * sp, y: cy - (p.cards[i].lift ? lift : 0), s: sc, r: 0, z: 100 + i });
-  } else {
-    if (p.isMe) {
-      const cx = s.cx * W, cy = s.cy * H;
-      for (let i = 0; i < n; i++) out.push({ x: cx + (i - (n - 1) / 2) * 120, y: cy - (p.cards[i].lift ? 18 : 0), s: 1.05, r: 0, z: 100 + i });
-    } else {
-      const show = G.showdown && !p.folded;
-      const ax = s.ax * W, ay = s.ay * H;
-      let bx, by;
-      if (Math.abs(s.ax - .5) < .05) { bx = ax + (PORT ? 0 : 160); by = PORT ? ay + 215 : ay + 34; }
-      else { const dir = s.ax < .5 ? 1 : -1; bx = ax + dir * (show ? 140 : 108); by = ay + (show ? 10 : 0); }
-      const sp = show ? 52 : 30, sc = show ? .8 : .62;
-      for (let i = 0; i < n; i++) out.push({ x: bx + (i - (n - 1) / 2) * sp, y: by - (p.cards[i].lift ? 14 : 0), s: sc, r: show ? 0 : (i - .5) * 12, z: 100 + i });
-    }
-  }
+  const s = lay().seats[p.seat], n = p.cards.length, out = [], sc = s.w / CW, cx = s.cx * W, cy = s.cy * H, lift = p.isMe ? 18 : 10;
+  const sp = G.mode === 'hilo' && n > 1 ? Math.min(s.w * (p.isMe ? 1.04 : .8), (s.span - s.w) / (n - 1)) : s.sp;
+  for (let i = 0; i < n; i++) out.push({ x: cx + (i - (n - 1) / 2) * sp, y: cy - (p.cards[i].lift ? lift : 0), s: sc, r: 0, z: 100 + i });
   return out;
 }
 function layoutCards(p, instant) {
@@ -369,7 +404,7 @@ function layoutCards(p, instant) {
 }
 function layoutBoard(instant) {
   const b = lay().board; if (!b) return;
-  G.board.forEach((k, i) => { if (instant) k.el.classList.add('instant'); placeCard(k, b.x * W + (i - 2) * 120, b.y * H - (k.lift ? 16 : 0), 1, 0, 50 + i); });
+  G.board.forEach((k, i) => { if (instant) k.el.classList.add('instant'); placeCard(k, b.x * W + (i - 2) * b.sp, b.y * H - (k.lift ? 10 : 0), b.w / CW, 0, 50 + i); });
   if (instant) requestAnimationFrame(() => G.board.forEach(k => k.el.classList.remove('instant')));
 }
 function relayout(instant) {
@@ -377,13 +412,13 @@ function relayout(instant) {
   layoutBoard(instant);
   const pp = potPos(); $('#pot').style.left = pp.x + 'px'; $('#pot').style.top = pp.y + 'px';
   placeMyLabel(); buildPanel(G.panelOpts);
-  for (const id of ['#prompt', '#declare']) { const e = $(id); e.style.left = W * .5 + 'px'; e.style.top = (PORT ? H * .64 : H * .62) + 'px'; }
+  for (const id of ['#prompt', '#declare']) { const e = $(id); e.style.left = W * .5 + 'px'; e.style.top = (id === '#prompt' ? lay().mTop - 40 : lay().mid) + 'px'; }
   G.seats.forEach(p => p.hl && placeHL(p));
 }
 function muck(k) {
   const pp = potPos();
   k.el.style.transition = 'transform .4s ease-in, opacity .4s';
-  k.el.style.transform = `translate(${pp.x - 54}px,${pp.y - 120}px) scale(.4) rotate(${rnd(-40, 40)}deg)`;
+  k.el.style.transform = `translate(${pp.x - CW / 2}px,${pp.y - CH / 2}px) scale(.25) rotate(${rnd(-40, 40)}deg)`;
   k.el.style.opacity = '0';
   setTimeout(() => k.el.remove(), 450);
 }
@@ -404,7 +439,7 @@ function drawPile() {
 }
 const unit = () => G.mode === 'hilo' ? STAGES[G.stage].ante : STAGES[G.stage].bb;
 function updatePot() {
-  $('#potAmt').textContent = fmt(G.pot) + '원';
+  $('#potAmt').textContent = fmt(G.pot) + '원'; $('#potAmt').style.fontSize = G.mode === 'holdem' && H / W < 1.6 ? ($('#potAmt').textContent.length > 9 ? '34px' : '42px') : '';
   const me = G.me, tc = me ? G.cur - me.bet : 0;
   $('#callInfo').textContent = (G.inHand && me && !me.folded && tc > 0) ? '콜 ' + fmt(Math.min(tc, me.chips)) : '';
   drawPile();
@@ -445,7 +480,7 @@ let panelResolve = null;
 function buildPanel(o) {
   G.panelOpts = o;
   const panel = $('#panel'); panel.innerHTML = '';
-  panel.classList.toggle('wait', !o);
+  panel.classList.toggle('wait', !o); panel.style.setProperty('--bh', lay().bH + 'px'); panel.style.setProperty('--cols', lay().cols);
   for (const slot of panelLayout()) {
     const type = slot.find(t => o && o[t]) || slot[0];
     const b = document.createElement('button');
@@ -702,10 +737,8 @@ function aiDeclare(p) {
 /* ---------- 내 족보 표시 ---------- */
 function placeMyLabel() {
   const me = G.me; if (!me) return;
-  const s = lay().seats[0];
-  const l = $('#myLabel');
-  if (G.mode === 'hilo') { l.style.left = s.cx * W + 'px'; l.style.top = (s.cy * H - 120) + 'px'; l.style.transform = 'translate(-50%,0)'; }
-  else { l.style.left = (s.cx * W + 132) + 'px'; l.style.top = s.cy * H + 'px'; l.style.transform = 'translate(0,-50%)'; }
+  const b = lay().label, l = $('#myLabel');
+  l.style.left = b.x + 'px'; l.style.top = b.y + 'px'; l.style.maxWidth = b.max ? b.max + 'px' : '';
 }
 function refreshMyLabel() {
   const me = G.me, l = $('#myLabel');
@@ -726,10 +759,9 @@ function placeHL(p) {
   if (!p.hl) return;
   const sp = cardSpots(p); if (!sp.length) return;
   const xs = sp.map(s => s.x), y = Math.max(...sp.map(s => s.y));
-  let x = (Math.min(...xs) + Math.max(...xs)) / 2, yy = y + 151 * sp[0].s / 2 + 18;
-  if (p.isMe) yy = y - 151 / 2 - 22;
-  if (p.isMe && G.mode === 'holdem') { x = Math.max(...xs) + 64 + 12; yy = y; p.hl.style.transform = 'translate(0,-50%)'; }
-  p.hl.style.left = x + 'px'; p.hl.style.top = yy + 'px';
+  const x = (Math.min(...xs) + Math.max(...xs)) / 2, b = lay().label;
+  if (p.isMe) { p.hl.style.left = b.x + 'px'; p.hl.style.top = b.y + 22 + 'px'; p.hl.style.maxWidth = b.max ? b.max + 'px' : ''; }
+  else { p.hl.style.left = x + 'px'; p.hl.style.top = y + CH * sp[0].s / 2 - 20 + 'px'; }
 }
 function setHL(p, text, cls) {
   if (!p.hl) { p.hl = document.createElement('div'); $('#cards').appendChild(p.hl); }
@@ -1131,6 +1163,7 @@ async function showdownHoldem() {
 
 /* ---------- 테이블 입장 / 퇴장 ---------- */
 async function enterTable(mode, stageIdx) {
+  if (!$('#table').classList.contains('hidden')) return; // 두 번 눌러 두 번 들어가는 것 막기
   G.mode = mode; G.stage = stageIdx; G.abort = false; G.handNo = 0; G.button = -1;
   $('#lobby').classList.add('hidden'); $('#table').classList.remove('hidden');
   $('#seats').innerHTML = ''; clearTable();

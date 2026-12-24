@@ -173,22 +173,22 @@ button{font-family:inherit;cursor:pointer}
 @keyframes floatUp{0%{opacity:0;transform:translateY(20px) scale(.6)}15%{opacity:1;transform:translateY(0) scale(1.1)}25%{transform:scale(1)}80%{opacity:1}100%{opacity:0;transform:translateY(-70px)}}
 
 #cards{position:absolute;inset:0;z-index:20;pointer-events:none}
-.card{position:absolute;left:0;top:0;width:108px;height:151px;transition:transform .36s cubic-bezier(.2,.8,.25,1),opacity .3s,filter .3s;perspective:700px;will-change:transform}
+.card{position:absolute;left:0;top:0;width:200px;height:280px;transition:transform .36s cubic-bezier(.2,.8,.25,1),opacity .3s,filter .3s;perspective:700px;will-change:transform}
 .card.instant,.card.instant .in{transition:none!important}
 .card .in{position:absolute;inset:0;transition:transform .34s ease;transform-style:preserve-3d}
 .card.up .in{transform:rotateY(180deg)}
-.card .f{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:9px;overflow:hidden;box-shadow:0 4px 10px #0009}
-.card .back{background:#111 url(assets/card_back.webp) center/cover;border:2px solid #b8932f}
+.card .f{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:16px;overflow:hidden;box-shadow:0 7px 18px #0009}
+.card .back{background:#111 url(assets/card_back.webp) center/cover;border:4px solid #b8932f}
 .card .front{transform:rotateY(180deg)}
 .card .front svg{width:100%;height:100%;display:block}
-.card .hm{position:absolute;left:50%;bottom:6px;transform:translateX(-50%) rotateY(180deg);font-size:15px;font-weight:900;background:#000b;color:#ffe9a8;border-radius:8px;padding:1px 8px;display:none;backface-visibility:hidden}
+.card .hm{position:absolute;left:50%;bottom:10px;transform:translateX(-50%) rotateY(180deg);font-size:27px;font-weight:900;background:#000b;color:#ffe9a8;border-radius:8px;padding:1px 8px;display:none;backface-visibility:hidden}
 .card.hid .hm{display:block}
 .card.dim{filter:brightness(.4) saturate(.6)}
-.card.best .f{box-shadow:0 0 0 3px #ffe08a,0 0 22px #ffd54f}
+.card.best .f{box-shadow:0 0 0 7px #ffe08a,0 0 40px #ffd54f}
 .card.pick{pointer-events:auto;cursor:pointer}
-.card.pick .f{box-shadow:0 0 0 3px #7fd3ff,0 0 18px #7fd3ff}
+.card.pick .f{box-shadow:0 0 0 6px #7fd3ff,0 0 32px #7fd3ff}
 .card.sq{pointer-events:auto;cursor:pointer}
-.card.sq .back{box-shadow:0 0 0 3px #ffd54f,0 0 26px #ffd54f;animation:sqHint .7s infinite alternate}
+.card.sq .back{box-shadow:0 0 0 7px #ffd54f,0 0 46px #ffd54f;animation:sqHint .7s infinite alternate}
 @keyframes sqHint{to{filter:brightness(1.35)}}
 .card.squeeze .in{animation:squeeze 1.5s cubic-bezier(.5,0,.6,1) forwards}
 @keyframes squeeze{0%{transform:rotateY(0)}20%{transform:rotateY(18deg) rotateZ(-3deg)}45%{transform:rotateY(38deg) rotateZ(2deg)}70%{transform:rotateY(62deg) rotateZ(-2deg)}86%{transform:rotateY(80deg)}100%{transform:rotateY(180deg)}}
@@ -226,7 +226,6 @@ button{font-family:inherit;cursor:pointer}
 #declare .tbar i{display:block;height:100%;background:#e2b84e;width:100%}
 
 #banner{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);z-index:70;pointer-events:none;text-align:center;white-space:nowrap;opacity:0}
-.seat.top .bubble{top:146px}
 #banner .big{font-size:84px;font-weight:900;line-height:1.05;background:linear-gradient(180deg,#fffbe6 0%,#ffe08a 40%,#c98a1c 70%,#fff0b3 100%);
   -webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 0 #5a3a05) drop-shadow(0 0 26px #ffcf4d99)}
 #banner .sub{font-size:30px;font-weight:900;color:#fff;text-shadow:0 2px 6px #000;margin-top:6px}
@@ -252,6 +251,53 @@ button{font-family:inherit;cursor:pointer}
 #toast{position:fixed;left:50%;top:12%;transform:translateX(-50%);z-index:95;background:#0b1220ee;border:1px solid #c9a646;color:#ffe9a8;border-radius:14px;padding:10px 20px;font-size:max(15px,2.2vmin);font-weight:700;opacity:0;transition:opacity .3s;pointer-events:none;white-space:nowrap}
 #toast.show{opacity:1}
 #fsBtn{position:fixed;right:max(8px,env(safe-area-inset-right));top:max(8px,env(safe-area-inset-top));z-index:96;width:44px;height:44px;border-radius:12px;border:1px solid #ffffff33;background:#0b1220aa;color:#fff;font-size:22px;display:none}
+
+/* ===== 2026-12-24 패·메뉴 크게, 빈 곳 줄이기 ===== */
+#topbar{height:var(--tb);top:8px;gap:10px}
+.tb{font-size:calc(var(--tb)*.4);height:var(--tb);padding:0 calc(var(--tb)*.32);display:flex;align-items:center;justify-content:center;white-space:nowrap;border-radius:16px}
+.tb.ic{width:var(--tb);padding:0;font-size:calc(var(--tb)*.5)}
+#roomInfo{font-size:calc(var(--tb)*.34);flex:0 1 auto;min-width:0;overflow:hidden;justify-content:flex-start;padding:0 6px}
+.port #roomInfo{white-space:normal;line-height:1.2;font-size:calc(var(--tb)*.28)}
+.seat .plate{left:-88px;width:176px;top:42px}
+.seat .nm{font-size:23px;line-height:1.2}.seat .ch{font-size:25px;line-height:1.2;letter-spacing:-.03em}
+.seat .betamt{position:static;width:auto;font-size:21px;line-height:1.2}.seat .betamt:empty{display:none}
+.seat .bubble{top:-34px;left:-84px;width:168px;font-size:36px;padding:8px 0}
+.seat .badge{left:26px;top:-66px;height:42px;line-height:42px;min-width:42px;font-size:23px}
+.hl,#myLabel{font-size:27px;padding:5px 16px;overflow:hidden;text-overflow:ellipsis}
+#myLabel,.hl{word-break:keep-all;text-align:center}body:not(.side):not(.port) #myLabel{white-space:normal}
+.hl{font-size:24px;padding:4px 12px}
+.tall .hl,.port #myLabel{font-size:30px}
+#pot .pile{height:50px;transform:scale(1.25);transform-origin:50% 100%}
+#pot .pl{display:none}
+#pot .pa{font-size:50px;line-height:1.15;white-space:nowrap}
+#pot .callinfo{font-size:26px;color:#dfe6f5;font-weight:700}
+.port #pot .pa{font-size:58px}
+#panel{grid-template-columns:repeat(3,172px)}
+#panel .btn{height:var(--bh);font-size:39px;border-radius:20px}
+#panel .btn small{font-size:23px;margin-top:5px}
+body:not(.side) #panel{left:12px;right:12px;grid-template-columns:repeat(var(--cols),1fr)}
+.port #panel .btn{font-size:42px}.port #panel .btn small{font-size:26px}
+#prompt{font-size:34px}#declare .dt{font-size:34px}#declare .di{font-size:25px}#declare .btn{width:180px;height:112px;font-size:44px}
+#banner{white-space:normal;width:96%}#banner .sub{font-size:34px;word-break:keep-all;display:inline-block;background:#05070ccc;border-radius:16px;padding:6px 20px}
+#lobby{padding:26px 28px;gap:26px}
+.lb-left{width:400px;gap:16px}
+.brand{font-size:58px}
+.profile .nm{font-size:30px}.profile .lbl{font-size:23px}.profile .money{font-size:42px}.profile .best{font-size:22px}
+.chipbtn{font-size:27px;padding:14px 22px}
+.tab{font-size:38px;padding:16px 10px}.tab small{font-size:24px}
+.room{padding:20px 16px}.room .rn{font-size:36px}.room .rs{font-size:25px;line-height:1.7;word-break:keep-all}.room .enter{font-size:29px;padding:18px 4px;word-break:keep-all}
+.iosTip{font-size:23px}
+body:not(.side):not(.port) .rooms{grid-template-columns:1fr 1fr}
+.port .brand{font-size:78px}.port .profile .money{font-size:52px}.port .profile img{width:130px;height:130px}
+.port .chipbtn{font-size:32px;padding:18px 26px}
+.port .tab{font-size:42px;padding:24px 10px}.port .tab small{font-size:27px}
+.port .room .rn{font-size:42px}.port .room .rs{font-size:30px}.port .room .enter{font-size:34px}
+.port:not(.tall) #panel .btn{font-size:36px}.port:not(.tall) #panel .btn small{font-size:20px;white-space:nowrap;letter-spacing:-.03em}
+.port:not(.tall) #lobby{padding:16px 22px;gap:14px}.port:not(.tall) .brand{display:none}
+.port:not(.tall) .profile{padding:12px 16px;margin-right:0}.port:not(.tall) .profile img{width:96px;height:96px}.port:not(.tall) .profile .money{font-size:42px}
+.port:not(.tall) .lb-left{gap:12px}.port:not(.tall) .lb-btns{flex-wrap:nowrap;gap:8px}.port:not(.tall) .chipbtn{font-size:24px;padding:14px 8px;flex:1;white-space:nowrap}
+.port:not(.tall) .lb-right{gap:14px}.port:not(.tall) .tab{font-size:36px;padding:12px}.port:not(.tall) .tab small{font-size:23px}
+.port:not(.tall) .room{padding:14px 16px;gap:6px}.port:not(.tall) .room .rn{font-size:36px}.port:not(.tall) .room .rs{font-size:26px;line-height:1.5}.port:not(.tall) .room .enter{font-size:30px;padding:13px}
 </style>
 </head>
 <body>
@@ -321,6 +367,6 @@ button{font-family:inherit;cursor:pointer}
 <div id="modal" class="hidden"><div class="box" id="modalBox"></div></div>
 <div id="toast"></div>
 <button id="fsBtn">⛶</button>
-<script src="game.js"></script>
+<script src="game.js?v=4"></script>
 </body>
 </html>
