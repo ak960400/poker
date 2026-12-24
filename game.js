@@ -12,6 +12,14 @@ const ST = Object.assign({ chips: 1000000, best: 1000000, sound: true, voice: tr
   JSON.parse(localStorage.getItem(SAVE_KEY) || '{}'));
 function save() { ST.best = Math.max(ST.best, ST.chips); localStorage.setItem(SAVE_KEY, JSON.stringify(ST)); }
 
+/* 오링 자동 충전: 제일 작은 방에도 못 들어갈 돈이면 바로 100만 원으로 채움 */
+const REFILL = 1000000;
+const BROKE = 100000;
+function autoRefill() {
+  if (Number.isFinite(ST.chips) && ST.chips >= BROKE) return false;
+  ST.chips = REFILL; save(); return true;
+}
+
 function fmt(n) {
   n = Math.max(0, Math.floor(n));
   if (n < 10000) return n.toLocaleString();
@@ -833,6 +841,10 @@ async function afterHand() {
       await sleep(500);
     }
   }
+  if (G.me.chips < need && G.me.chips < BROKE) {
+    ST.chips = G.me.chips;
+    if (autoRefill()) { G.me.chips = ST.chips; updateSeat(G.me); sfx('win'); toast('오링! 100만 원을 바로 채워 드렸어요', 2600); await sleep(900); }
+  }
   if (G.me.chips < need) {
     G.abort = true;
     await modal(`<h2>보유 머니가 부족해요</h2><p>이 방은 최소 ${fmt(need)}원이 있어야 해요. 로비로 돌아갑니다.</p>`, [{ t: '로비로' }]);
@@ -1154,6 +1166,7 @@ async function leaveTable(force) {
 
 /* ---------- 로비 ---------- */
 function renderLobby() {
+  if (autoRefill()) toast('오링! 100만 원을 바로 채워 드렸어요', 2600);
   $('#lbAv').src = 'assets/av_me.webp';
   $('#lbMoney').textContent = fmt(ST.chips) + '원';
   $('#lbBest').textContent = '최고 기록 ' + fmt(ST.best) + '원';
@@ -1170,7 +1183,7 @@ function renderLobby() {
     b.onclick = () => { sfx('btn'); if (!ok) { toast(`${fmt(need)}원 이상 있어야 들어갈 수 있어요`); return; } enterTable(ST.mode, i); };
     rooms.appendChild(b);
   });
-  $('#lbRelief').classList.toggle('hidden', ST.chips >= 20000);
+  $('#lbRelief').classList.toggle('hidden', true);
   $('#iosTip').classList.toggle('hidden', !(isIOS && !isStandalone()));
   syncToggles();
 }
