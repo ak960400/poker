@@ -1,6 +1,25 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
+<style>html.locked body>*:not(#gate){visibility:hidden!important}
+#gate{position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;background:#141210;color:#fff;font:18px system-ui,"Noto Sans KR",sans-serif;padding:env(safe-area-inset-top) 16px env(safe-area-inset-bottom)}
+#gate form{display:grid;gap:12px;width:min(320px,86vw);text-align:center}
+#gate input{font-size:24px;padding:12px;border-radius:10px;border:0;text-align:center;letter-spacing:4px;color:#111;background:#fff}
+#gate button{font-size:18px;padding:12px;border-radius:10px;border:0;background:#f5c542;color:#111;font-weight:700;cursor:pointer}
+#gate p{margin:0;min-height:1.3em;color:#ff9a8a;font-size:15px}</style>
+<script>/* 비밀번호 화면: 한 번 맞히면 이 기기에서는 다시 묻지 않음 (비밀번호 자체는 코드에 없고 지문만 있음) */
+(function(){var H='e39eef82f61b21e2e7f762fcc4307358f165757f2e77ec855d6992f7e0191932',K='gate-ok';
+  try{if(localStorage.getItem(K)===H)return}catch(e){}
+  document.documentElement.classList.add('locked');
+  function sha(t){return crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)).then(function(b){return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,'0')}).join('')})}
+  function show(){if(document.getElementById('gate'))return;var g=document.createElement('div');g.id='gate';
+    g.innerHTML='<form><b>비밀번호를 입력하세요</b><input type="password" inputmode="numeric" autocomplete="current-password" aria-label="비밀번호"><button type="submit">들어가기</button><p role="alert"></p></form>';
+    document.body.appendChild(g);var f=g.querySelector('form'),i=g.querySelector('input'),p=g.querySelector('p');setTimeout(function(){i.focus()},50);
+    f.onsubmit=function(e){e.preventDefault();sha(i.value.replace(/\s/g,'')).then(function(h){
+      if(h===H){try{localStorage.setItem(K,H)}catch(x){}g.remove();document.documentElement.classList.remove('locked');dispatchEvent(new Event('resize'))}
+      else{p.textContent='비밀번호가 틀렸어요';i.value='';i.focus()}})}}
+  if(document.body)show();else document.addEventListener('DOMContentLoaded',show)})();</script>
+
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0b0f18">
