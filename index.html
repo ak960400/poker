@@ -19,6 +19,27 @@
       if(h===H){try{localStorage.setItem(K,H)}catch(x){}g.remove();document.documentElement.classList.remove('locked');dispatchEvent(new Event('resize'))}
       else{p.textContent='비밀번호가 틀렸어요';i.value='';i.focus()}})}}
   if(document.body)show();else document.addEventListener('DOMContentLoaded',show)})();</script>
+<style>#instB{position:fixed;z-index:2147483646;top:calc(env(safe-area-inset-top) + 8px);left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:4px;background:#111d;color:#fff;border:1.5px solid #f5c542;border-radius:99px;padding:0 4px 0 14px;font:700 15px system-ui,"Noto Sans KR",sans-serif;box-shadow:0 4px 16px #0009;white-space:nowrap;visibility:visible!important}
+#instB button{all:unset;cursor:pointer;padding:11px 8px;color:inherit}#instB .x{padding:11px 12px;color:#bbb}
+#instS{position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;background:#000b;padding:16px;visibility:visible!important}
+#instS div{box-sizing:border-box;max-width:420px;width:100%;max-height:90vh;overflow:auto;background:#fff;color:#1a1a1a;border-radius:18px;padding:20px;font:17px/1.6 system-ui,"Noto Sans KR",sans-serif;text-align:left}
+#instS b{color:#b34700}#instS h4{margin:0 0 8px;font-size:20px}#instS ol{margin:0;padding-left:22px}#instS button{display:block;width:100%;margin-top:12px;padding:13px;border:0;border-radius:12px;background:#f5c542;color:#111;font:700 17px system-ui;cursor:pointer}</style>
+<script>/* 앱으로 설치 버튼: 이미 앱으로 열었으면 안 보임. 갤럭시 크롬은 바로 설치 창, 아이폰은 방법 안내 */
+(function(){var U=navigator.userAgent||'',ios=/iPhone|iPad|iPod/.test(U)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),kk=/KAKAOTALK/i.test(U),sam=/SamsungBrowser/.test(U),P=null,B=null,S=null;
+  function app(){return matchMedia('(display-mode: fullscreen)').matches&&!document.fullscreenElement||matchMedia('(display-mode: standalone)').matches||navigator.standalone===true}
+  addEventListener('beforeinstallprompt',function(e){e.preventDefault();P=e});addEventListener('appinstalled',function(){hide()});
+  function hide(){if(B){B.remove();B=null}}
+  function sheet(h,go){S=document.createElement('div');S.id='instS';S.innerHTML='<div><h4>앱으로 설치하기</h4>'+h+(go?'<button data-a="open">'+go+'</button>':'')+'<button data-a="close">닫기</button></div>';document.documentElement.appendChild(S)}
+  function run(){if(P){var p=P;P=null;p.prompt();p.userChoice.then(function(r){if(r&&r.outcome==='accepted')hide()});return}
+    if(kk)return sheet('카카오톡 안에서는 설치가 안 돼요. 아래 버튼으로 '+(ios?'사파리':'크롬')+'에서 열어 주세요.',(ios?'사파리':'크롬')+'에서 열기');
+    if(ios)return sheet('<ol><li><b>사파리</b>로 이 주소를 엽니다.</li><li>화면의 <b>공유 버튼</b>(네모에서 위로 나온 화살표)을 누릅니다.</li><li>목록에서 <b>홈 화면에 추가</b>를 누릅니다.</li><li>오른쪽 위 <b>추가</b>를 누르면 끝이에요.</li></ol>');
+    if(sam)return sheet('<ol><li>아래쪽 <b>메뉴(줄 세 개)</b>를 누릅니다.</li><li><b>현재 페이지 추가</b> → <b>홈 화면</b>을 누릅니다.</li></ol>크롬으로 열면 더 쉬워요.');
+    sheet('<ol><li>크롬 오른쪽 위 <b>점 세 개</b>를 누릅니다.</li><li><b>홈 화면에 추가</b> 또는 <b>앱 설치</b>를 누릅니다.</li><li><b>설치</b>를 누르면 끝이에요.</li></ol>이미 설치했다면 홈 화면의 아이콘으로 열어 주세요.')}
+  function out(){var u=location.href;location.href=ios?'kakaotalk://web/openExternal?url='+encodeURIComponent(u):'intent://'+u.replace(/^https?:\/\//,'')+'#Intent;scheme=https;package=com.android.chrome;end'}
+  ['pointerdown','mousedown','touchstart','pointerup','touchend','keydown','click'].forEach(function(t){addEventListener(t,function(e){var n=e.target;if(!n.closest||!n.closest('#instB,#instS'))return;e.stopPropagation();if(t!=='click')return;var b=n.closest('button'),a=b&&b.dataset.a;if(a==='go')run();else if(a==='x')hide();else if(a==='open')out();else if((a==='close'||n.id==='instS')&&S){S.remove();S=null}},{capture:true,passive:true})});
+  function show(){if(app())return;B=document.createElement('div');B.id='instB';B.innerHTML='<button data-a="go">📲 앱으로 설치</button><button class="x" data-a="x" aria-label="닫기">✕</button>';document.documentElement.appendChild(B);setTimeout(function(){if(!document.getElementById('gate'))hide();else setTimeout(hide,20000)},20000)}
+  if(document.readyState!=='loading')show();else document.addEventListener('DOMContentLoaded',show)})();</script>
+
 
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
